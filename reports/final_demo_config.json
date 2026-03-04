@@ -1,0 +1,10 @@
+{
+  "TOPK_FRAC": 0.1,
+  "WIN_SEC": 2.0,
+  "HOP_SEC": 1.0,
+  "THRESHOLD": 0.5399999999999999,
+  "SR": 16000,
+  "N_MELS": 128,
+  "HOP_LENGTH": 256,
+  "N_FFT": 1024
+}
