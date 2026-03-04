@@ -5,14 +5,17 @@ import joblib
 import librosa
 import matplotlib.pyplot as plt
 import tensorflow as tf
+import streamlit as st
 
 # ----------------------------
-# 1) Load frozen assets
+# 1) Load frozen assets (cached for Streamlit)
 # ----------------------------
+@st.cache_resource
 def load_assets(base_dir="."):
     """
-    base_dir is your repo root.
-    Expects:
+    Cached loader (loads once per app boot, then reused).
+
+    Expects (relative to repo root):
       models/cnn_bigru_segments.keras
       reports/final_demo_config.json
       reports/platt_topk0.10.joblib  (name depends on TOPK_FRAC in config)
@@ -21,15 +24,16 @@ def load_assets(base_dir="."):
     models_dir  = os.path.join(base_dir, "models")
 
     cfg_path = os.path.join(reports_dir, "final_demo_config.json")
+    if not os.path.exists(cfg_path):
+        raise FileNotFoundError(f"Missing {cfg_path}")
+
     with open(cfg_path, "r") as f:
         cfg = json.load(f)
 
-    topk_frac = float(cfg["TOPK_FRAC"])
+    topk_frac  = float(cfg["TOPK_FRAC"])
     platt_path = os.path.join(reports_dir, f"platt_topk{topk_frac:.2f}.joblib")
     model_path = os.path.join(models_dir, "cnn_bigru_segments.keras")
 
-    if not os.path.exists(cfg_path):
-        raise FileNotFoundError(f"Missing {cfg_path}")
     if not os.path.exists(platt_path):
         raise FileNotFoundError(f"Missing {platt_path}")
     if not os.path.exists(model_path):
@@ -123,7 +127,7 @@ def make_saliency_plot(model, x_one):
 
 
 # ----------------------------
-# 4) Main function Streamlit will call
+# 4) Core explain function (same as yours)
 # ----------------------------
 def explain_wav(fp, cfg, platt, model, compute_saliency=False):
     sr         = int(cfg["SR"])
@@ -196,3 +200,11 @@ def explain_wav(fp, cfg, platt, model, compute_saliency=False):
         "logmel_png": logmel_png,
         "saliency_png": saliency_png,
     }
+
+
+# ----------------------------
+# 5) Streamlit-friendly wrapper (THIS is what app.py should call)
+# ----------------------------
+def explain_wav_file(fp, compute_saliency=False, base_dir="."):
+    cfg, platt, model = load_assets(base_dir=base_dir)
+    return explain_wav(fp, cfg, platt, model, compute_saliency=compute_saliency)
